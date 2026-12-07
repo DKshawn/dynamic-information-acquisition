@@ -65,3 +65,7 @@ create table if not exists public.trials (
 
 create index if not exists idx_trials_participant_id on public.trials (participant_id);
 create index if not exists idx_trials_condition_id on public.trials (condition_id);
+
+-- Lock down direct public/anon API access; Next.js server routes use service_role key
+alter table public.participants enable row level security;
+alter table public.trials enable row level security;

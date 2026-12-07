@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ParticipantRecord, SavedTrialRecord } from "@/types/experiment";
 
@@ -10,29 +11,63 @@ interface ExportPayload {
   trials: SavedTrialRecord[];
 }
 
-export default function AdminPage() {
+function AdminContent() {
+  const sp = useSearchParams();
+  const urlToken = sp.get("token") || "";
+
+  const [token, setToken] = useState<string>(urlToken);
+  const [tokenInput, setTokenInput] = useState<string>(urlToken);
+  const [needsAuth, setNeedsAuth] = useState(false);
   const [data, setData] = useState<ExportPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadData = async () => {
+  const loadData = useCallback(async (activeToken: string) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/export");
+      const headers: HeadersInit = activeToken
+        ? { Authorization: `Bearer ${activeToken}` }
+        : {};
+      const res = await fetch("/api/export", { headers });
+      if (res.status === 401) {
+        setNeedsAuth(true);
+        setData(null);
+        setError(activeToken ? "Invalid admin token." : null);
+        return;
+      }
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to load data");
+      setNeedsAuth(false);
       setData(json);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error loading data");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    const initial =
+      urlToken || window.sessionStorage.getItem("dia_admin_token") || "";
+    if (initial) {
+      setToken(initial);
+      setTokenInput(initial);
+    }
+    loadData(initial);
+  }, [urlToken, loadData]);
+
+  const handleAuthSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = tokenInput.trim();
+    setToken(cleaned);
+    if (cleaned) {
+      window.sessionStorage.setItem("dia_admin_token", cleaned);
+    }
+    loadData(cleaned);
+  };
+
+  const tokenQuery = token ? `&token=${encodeURIComponent(token)}` : "";
 
   return (
     <main className="min-h-screen py-8 px-6 max-w-6xl mx-auto space-y-6">
@@ -46,7 +81,9 @@ export default function AdminPage() {
             <strong className="text-slate-900">
               {data?.storageMode === "supabase"
                 ? "Supabase (PostgreSQL)"
-                : "Local Preview (.local-data/)"}
+                : data
+                ? "Local Preview (.local-data/)"
+                : "Protected"}
             </strong>
           </p>
         </div>
@@ -58,32 +95,65 @@ export default function AdminPage() {
           >
             ← Back to Study
           </Link>
-          <button
-            type="button"
-            onClick={loadData}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Refresh
-          </button>
-          <a
-            href="/api/export?format=csv&table=participants"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Download participants.csv
-          </a>
-          <a
-            href="/api/export?format=csv&table=trials"
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-          >
-            Download trials.csv
-          </a>
+          {!needsAuth && (
+            <>
+              <button
+                type="button"
+                onClick={() => loadData(token)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Refresh
+              </button>
+              <a
+                href={`/api/export?format=csv&table=participants${tokenQuery}`}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                Download participants.csv
+              </a>
+              <a
+                href={`/api/export?format=csv&table=trials${tokenQuery}`}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                Download trials.csv
+              </a>
+            </>
+          )}
         </div>
       </div>
+
+      {needsAuth && (
+        <form
+          onSubmit={handleAuthSubmit}
+          className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4"
+        >
+          <h2 className="text-lg font-bold text-slate-900">
+            Admin Token Required
+          </h2>
+          <p className="text-xs text-slate-600">
+            Enter your <code>ADMIN_TOKEN</code> to view participant data and
+            download CSV exports.
+          </p>
+          <input
+            type="password"
+            value={tokenInput}
+            onChange={(e) => setTokenInput(e.target.value)}
+            placeholder="Paste ADMIN_TOKEN"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+          />
+          {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Unlock Inspector
+          </button>
+        </form>
+      )}
 
       {loading && (
         <p className="text-sm text-slate-500">Loading recorded sessions...</p>
       )}
-      {error && (
+      {!needsAuth && error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
@@ -128,6 +198,7 @@ export default function AdminPage() {
                   <tr>
                     <th className="py-2 pr-3">External ID</th>
                     <th className="py-2 pr-3">Platform</th>
+                    <th className="py-2 pr-3">Lang</th>
                     <th className="py-2 pr-3">Arm</th>
                     <th className="py-2 pr-3">Quiz Att.</th>
                     <th className="py-2 pr-3">Status</th>
@@ -141,6 +212,7 @@ export default function AdminPage() {
                         {p.externalId}
                       </td>
                       <td className="py-2 pr-3">{p.platform}</td>
+                      <td className="py-2 pr-3">{p.language ?? "en"}</td>
                       <td className="py-2 pr-3">{p.beliefIncentiveArm}</td>
                       <td className="py-2 pr-3">{p.quizAttempts}</td>
                       <td className="py-2 pr-3">
@@ -167,7 +239,7 @@ export default function AdminPage() {
                   ))}
                   {data.participants.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-4 text-center text-slate-400">
+                      <td colSpan={7} className="py-4 text-center text-slate-400">
                         No participants recorded yet.
                       </td>
                     </tr>
@@ -240,5 +312,19 @@ export default function AdminPage() {
         </>
       )}
     </main>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+          Loading...
+        </div>
+      }
+    >
+      <AdminContent />
+    </Suspense>
   );
 }
