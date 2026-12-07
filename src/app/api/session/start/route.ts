@@ -5,6 +5,7 @@ import { createParticipant, isSupabaseConfigured } from "@/lib/storage";
 import {
   BeliefIncentiveArm,
   ClientTrial,
+  ExperimentLanguage,
   ParticipantRecord,
   PlatformSource,
 } from "@/types/experiment";
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
     const platformRaw = String(body.platform || "direct");
     const platform: PlatformSource =
       platformRaw === "prolific" || platformRaw === "lab" ? platformRaw : "direct";
+    const language: ExperimentLanguage = body.language === "ja" ? "ja" : "en";
 
     const studyId = body.studyId ? String(body.studyId) : null;
     const sessionId = body.sessionId ? String(body.sessionId) : null;
@@ -45,6 +47,7 @@ export async function POST(req: NextRequest) {
       id: participantId,
       externalId,
       platform,
+      language,
       studyId,
       sessionId,
       beliefIncentiveArm,

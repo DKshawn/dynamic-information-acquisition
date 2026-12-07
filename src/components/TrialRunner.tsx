@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { EXPERIMENT_CONFIG } from "@/config/experiment";
+import { Lang, TRANSLATIONS } from "@/lib/i18n";
 import {
   BeliefIncentiveArm,
   CardOption,
@@ -12,6 +13,7 @@ import {
 } from "@/types/experiment";
 
 interface TrialRunnerProps {
+  lang: Lang;
   participantId: string;
   beliefIncentiveArm: BeliefIncentiveArm;
   trial: ClientTrial;
@@ -40,6 +42,7 @@ interface PendingGuardState {
 }
 
 export default function TrialRunner({
+  lang,
   participantId,
   beliefIncentiveArm,
   trial,
@@ -47,6 +50,8 @@ export default function TrialRunner({
   onTrialFinished,
   previewState,
 }: TrialRunnerProps) {
+  const t = TRANSLATIONS[lang].trial;
+
   const initPercent = previewState
     ? previewState.sliderPercent
     : Math.round(trial.priorB * 100);
@@ -82,10 +87,12 @@ export default function TrialRunner({
       guardPausedAtPerfRef.current !== null
         ? guardPausedAtPerfRef.current
         : performance.now();
-    return Math.max(0, Math.round(now - trialStartPerfRef.current - pausedMsTotalRef.current));
+    return Math.max(
+      0,
+      Math.round(now - trialStartPerfRef.current - pausedMsTotalRef.current)
+    );
   };
 
-  // Reset per trial and run active-time-based signal scheduler
   useEffect(() => {
     if (previewState) return;
     trialStartPerfRef.current = performance.now();
@@ -307,45 +314,25 @@ export default function TrialRunner({
                 !
               </span>
               <h3 className="text-base font-bold text-slate-900">
-                Confirm Your Card Choice
+                {t.guardTitle}
               </h3>
             </div>
             <p className="text-sm leading-relaxed text-slate-700">
-              Your probability slider currently favours{" "}
-              <strong
-                className={
-                  pendingGuard.sliderBPercent < 50
-                    ? "text-blue-700"
-                    : "text-red-700"
-                }
-              >
-                Card {pendingGuard.sliderBPercent < 50 ? "A" : "B"} (
-                {100 - pendingGuard.sliderBPercent}% Card A /{" "}
-                {pendingGuard.sliderBPercent}% Card B)
-              </strong>
-              , but you clicked{" "}
-              <strong
-                className={
-                  pendingGuard.clickedCard === "A"
-                    ? "text-blue-700"
-                    : "text-red-700"
-                }
-              >
-                Stop & Choose Card {pendingGuard.clickedCard}
-              </strong>
-              .
+              {t.guardBody(
+                pendingGuard.sliderBPercent < 50 ? "A" : "B",
+                100 - pendingGuard.sliderBPercent,
+                pendingGuard.sliderBPercent,
+                pendingGuard.clickedCard
+              )}
             </p>
-            <p className="text-xs text-slate-500">
-              Signal arrivals are paused while this message is open. Would you
-              like to go back or confirm your choice?
-            </p>
+            <p className="text-xs text-slate-500">{t.guardPauseNote}</p>
             <div className="grid grid-cols-2 gap-3 pt-2">
               <button
                 type="button"
                 onClick={handleGuardGoBack}
                 className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50"
               >
-                Go Back & Adjust
+                {t.guardGoBack}
               </button>
               <button
                 type="button"
@@ -356,7 +343,7 @@ export default function TrialRunner({
                     : "bg-red-600 hover:bg-red-700"
                 }`}
               >
-                Yes, Choose Card {pendingGuard.clickedCard}
+                {t.guardConfirm(pendingGuard.clickedCard)}
               </button>
             </div>
           </div>
@@ -374,16 +361,16 @@ export default function TrialRunner({
             }`}
           >
             {trial.isPractice
-              ? `Practice ${trial.trialIndex} / ${totalInBlock}`
-              : `Round ${trial.trialIndex} / ${totalInBlock}`}
+              ? t.practiceBadge(trial.trialIndex, totalInBlock)
+              : t.mainBadge(trial.trialIndex, totalInBlock)}
           </span>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-            Supply:{" "}
+            {t.supplyLabel}{" "}
             {trial.supplyMode === "fast"
-              ? "Fast Auto (1.0s)"
+              ? t.supplyFast
               : trial.supplyMode === "slow"
-              ? "Slow Auto (4.0s)"
-              : "Self-Paced"}
+              ? t.supplySlow
+              : t.supplySelfPaced}
           </span>
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -392,9 +379,9 @@ export default function TrialRunner({
                 : "bg-sky-100 text-sky-900"
             }`}
           >
-            Prize: {cur}
+            {t.prizeLabel} {cur}
             {trial.stakeAmount.toFixed(2)} (
-            {trial.stakeLevel === "high" ? "High" : "Low"})
+            {trial.stakeLevel === "high" ? t.stakeHigh : t.stakeLow})
           </span>
         </div>
 
@@ -406,8 +393,11 @@ export default function TrialRunner({
           }`}
         >
           {beliefIncentiveArm === "incentivized"
-            ? "Belief Bonus: Accuracy-Based"
-            : `Belief Bonus: Flat (${cur}${EXPERIMENT_CONFIG.noIncentiveFlatBonus.toFixed(2)})`}
+            ? t.beliefBonusInc
+            : t.beliefBonusFlat(
+                cur,
+                EXPERIMENT_CONFIG.noIncentiveFlatBonus.toFixed(2)
+              )}
         </span>
       </div>
 
@@ -415,11 +405,15 @@ export default function TrialRunner({
       <div className="grid gap-4 md:grid-cols-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Prior Probability
+            {t.priorTitle}
           </p>
           <div className="mt-1.5 flex items-baseline justify-between text-sm font-bold">
-            <span className="text-blue-700">Card A: {priorAPct}%</span>
-            <span className="text-red-700">Card B: {priorBPct}%</span>
+            <span className="text-blue-700">
+              {t.cardA}: {priorAPct}%
+            </span>
+            <span className="text-red-700">
+              {t.cardB}: {priorBPct}%
+            </span>
           </div>
           <div className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
             <div className="bg-blue-600" style={{ width: `${priorAPct}%` }} />
@@ -429,32 +423,33 @@ export default function TrialRunner({
 
         <div className="border-t pt-3 md:border-t-0 md:border-l md:pl-4 md:pt-0 border-slate-100">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Signal Accuracy
+            {t.accuracyTitle}
           </p>
           <p className="mt-1.5 text-lg font-bold text-slate-900">
-            {Math.round(trial.signalDiagnosticity * 100)}% Match
+            {t.accuracyValue(Math.round(trial.signalDiagnosticity * 100))}
           </p>
-          <p className="text-xs text-slate-500">
-            Each signal matches the winning card 70% of the time.
-          </p>
+          <p className="text-xs text-slate-500">{t.accuracySub}</p>
         </div>
 
         <div className="border-t pt-3 md:border-t-0 md:border-l md:pl-4 md:pt-0 border-slate-100">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Round Payoff &amp; Signal Fee
+            {t.payoffTitle}
           </p>
           <p className="mt-1.5 text-sm font-semibold text-slate-800">
-            Fee: {cur}
-            {trial.costPerSignal.toFixed(2)}/signal ({signalsObserved.length}/
-            {trial.signals.length} seen)
+            {t.feePerSignal(
+              cur,
+              trial.costPerSignal.toFixed(2),
+              signalsObserved.length,
+              trial.signals.length
+            )}
           </p>
           <p className="text-xs text-slate-600">
-            If right:{" "}
+            {t.ifRight}{" "}
             <strong className="text-emerald-700">
               {cur}
               {netWinPayoff.toFixed(2)}
             </strong>{" "}
-            | If wrong:{" "}
+            | {t.ifWrong}{" "}
             <strong>
               {cur}
               {netLossPayoff.toFixed(2)}
@@ -463,13 +458,13 @@ export default function TrialRunner({
         </div>
       </div>
 
-      {/* Signal Stream Panel (Strict Left=A Blue, Right=B Red) */}
+      {/* Signal Stream Panel */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <div className="rounded-xl bg-blue-50 px-4 py-2 border border-blue-200">
               <span className="text-xs font-semibold uppercase text-blue-700">
-                Signals for Card A
+                {t.signalsForA}
               </span>
               <div className="text-2xl font-extrabold text-blue-800">
                 {countA}
@@ -477,7 +472,7 @@ export default function TrialRunner({
             </div>
             <div className="rounded-xl bg-red-50 px-4 py-2 border border-red-200">
               <span className="text-xs font-semibold uppercase text-red-700">
-                Signals for Card B
+                {t.signalsForB}
               </span>
               <div className="text-2xl font-extrabold text-red-800">
                 {countB}
@@ -497,8 +492,8 @@ export default function TrialRunner({
               className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-40"
             >
               {signalsObserved.length >= trial.signals.length
-                ? "Max 20 Signals Reached"
-                : `Draw Next Signal (-${cur}${trial.costPerSignal.toFixed(2)})`}
+                ? t.maxSignalsReached
+                : t.drawNextSignal(cur, trial.costPerSignal.toFixed(2))}
             </button>
           )}
         </div>
@@ -507,8 +502,8 @@ export default function TrialRunner({
           {signalsObserved.length === 0 ? (
             <p className="py-4 text-center text-sm text-slate-500">
               {trial.supplyMode === "self_paced"
-                ? "No signals drawn yet. Click 'Draw Next Signal' or choose a card now."
-                : "Waiting for first signal arrival..."}
+                ? t.emptySelfPaced
+                : t.emptyAuto}
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -522,7 +517,7 @@ export default function TrialRunner({
                   }`}
                 >
                   <span className="opacity-60">#{ev.step}</span>
-                  <span>Card {ev.signal}</span>
+                  <span>{ev.signal === "A" ? t.cardA : t.cardB}</span>
                 </div>
               ))}
             </div>
@@ -535,11 +530,10 @@ export default function TrialRunner({
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-6">
           <div>
             <p className="text-sm font-bold text-slate-900 text-center">
-              Your Probability Report
+              {t.reportTitle}
             </p>
             <p className="mb-3 text-xs text-slate-500 text-center">
-              Drag or click the slider with your mouse, then stop and choose a
-              card when ready.
+              {t.reportSub}
             </p>
 
             {/* Symmetric Left=A Blue / Right=B Red Live Readout */}
@@ -552,7 +546,7 @@ export default function TrialRunner({
                 }`}
               >
                 <div className="text-xs font-semibold uppercase text-blue-700">
-                  Card A Chance
+                  {t.cardAChance}
                 </div>
                 <div className="text-2xl font-extrabold text-blue-800">
                   {sliderAPct}%
@@ -570,10 +564,10 @@ export default function TrialRunner({
                   }`}
                 >
                   {favoredSliderCard === "A"
-                    ? "← Leaning Card A"
+                    ? t.leaningA
                     : favoredSliderCard === "B"
-                    ? "Leaning Card B →"
-                    : "50% / 50% Even"}
+                    ? t.leaningB
+                    : t.evenSplit}
                 </span>
               </div>
 
@@ -585,7 +579,7 @@ export default function TrialRunner({
                 }`}
               >
                 <div className="text-xs font-semibold uppercase text-red-700">
-                  Card B Chance
+                  {t.cardBChance}
                 </div>
                 <div className="text-2xl font-extrabold text-red-800">
                   {sliderBPct}%
@@ -615,11 +609,11 @@ export default function TrialRunner({
                 className="belief-slider"
               />
               <div className="mt-2 flex justify-between text-xs font-semibold text-slate-500">
-                <span className="text-blue-700">100% Card A</span>
-                <span>75% A / 25% B</span>
-                <span>50% / 50%</span>
-                <span>25% A / 75% B</span>
-                <span className="text-red-700">100% Card B</span>
+                <span className="text-blue-700">{t.tick100A}</span>
+                <span>{t.tick75A}</span>
+                <span>{t.tick50}</span>
+                <span>{t.tick75B}</span>
+                <span className="text-red-700">{t.tick100B}</span>
               </div>
             </div>
           </div>
@@ -637,7 +631,7 @@ export default function TrialRunner({
               onClick={() => handleChooseCardClick("A")}
               className="rounded-xl bg-blue-600 px-6 py-4 text-base font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50"
             >
-              ← Stop & Choose Card A
+              {t.chooseABtn}
             </button>
             <button
               type="button"
@@ -645,7 +639,7 @@ export default function TrialRunner({
               onClick={() => handleChooseCardClick("B")}
               className="rounded-xl bg-red-600 px-6 py-4 text-base font-bold text-white shadow-xs hover:bg-red-700 disabled:opacity-50"
             >
-              Stop & Choose Card B →
+              {t.chooseBBtn}
             </button>
           </div>
         </div>
@@ -658,20 +652,19 @@ export default function TrialRunner({
                 : "bg-rose-100 text-rose-800"
             }`}
           >
-            {feedback.isCorrect ? "Correct Choice!" : "Incorrect Choice"}
+            {feedback.isCorrect ? t.feedbackCorrect : t.feedbackIncorrect}
           </div>
           <h3 className="text-lg font-bold text-slate-900">
-            The winning card was Card {feedback.trueState}. You chose Card{" "}
-            {feedback.chosenCard}.
+            {t.feedbackHeadline(feedback.trueState, feedback.chosenCard)}
           </h3>
           <p className="text-sm text-slate-600">
-            Signals observed: <strong>{feedback.signalsCount}</strong> | Net
-            choice payoff if this round is drawn:{" "}
+            {t.feedbackSignals} <strong>{feedback.signalsCount}</strong> |{" "}
+            {t.feedbackNetPayoff}{" "}
             <strong className="text-slate-900">
               {cur}
               {feedback.choiceNetPayoff.toFixed(2)}
             </strong>
-            {trial.isPractice && " (Practice round — not counted for payment)"}
+            {trial.isPractice && t.feedbackPracticeNote}
           </p>
           <div>
             <button
@@ -680,10 +673,10 @@ export default function TrialRunner({
               className="rounded-xl bg-slate-900 px-6 py-3 text-sm font-bold text-white hover:bg-slate-800"
             >
               {trial.isPractice && trial.trialIndex === totalInBlock
-                ? "Finish Practice & Start Main Rounds →"
+                ? t.nextFinishPractice
                 : !trial.isPractice && trial.trialIndex === totalInBlock
-                ? "View Final Payoff Summary →"
-                : "Continue to Next Round →"}
+                ? t.nextViewSummary
+                : t.nextRound}
             </button>
           </div>
         </div>

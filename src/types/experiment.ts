@@ -3,6 +3,7 @@ export type SupplyMode = "fast" | "slow" | "self_paced";
 export type StakeLevel = "low" | "high";
 export type BeliefIncentiveArm = "incentivized" | "no_incentive";
 export type PlatformSource = "prolific" | "lab" | "direct";
+export type ExperimentLanguage = "en" | "ja";
 
 export interface PlannedTrial {
   trialIndex: number; // 1-based within practice or main block
@@ -116,6 +117,7 @@ export interface ParticipantRecord {
   id: string;
   externalId: string;
   platform: PlatformSource;
+  language: ExperimentLanguage;
   studyId: string | null;
   sessionId: string | null;
   beliefIncentiveArm: BeliefIncentiveArm;

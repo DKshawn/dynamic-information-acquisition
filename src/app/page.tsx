@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { EXPERIMENT_CONFIG } from "@/config/experiment";
+import { Lang, TRANSLATIONS } from "@/lib/i18n";
 import {
   BeliefIncentiveArm,
   ClientTrial,
@@ -22,7 +23,8 @@ function ExperimentContent() {
   const urlPid = searchParams.get("pid");
   const studyId = searchParams.get("STUDY_ID");
   const sessionId = searchParams.get("SESSION_ID");
-  const armOverride = searchParams.get("arm"); // Optional local testing ?arm=incentivized|no_incentive
+  const armOverride = searchParams.get("arm");
+  const urlLang = searchParams.get("lang");
 
   const detectedPlatform: PlatformSource = prolificPid
     ? "prolific"
@@ -30,6 +32,7 @@ function ExperimentContent() {
     ? "lab"
     : "direct";
 
+  const [lang, setLang] = useState<Lang>(urlLang === "ja" ? "ja" : "en");
   const [phase, setPhase] = useState<Phase>("welcome");
   const [externalId, setExternalId] = useState<string>(
     prolificPid || urlPid || ""
@@ -51,18 +54,38 @@ function ExperimentContent() {
   const [completing, setCompleting] = useState(false);
 
   useEffect(() => {
+    if (urlLang === "ja" || urlLang === "en") {
+      setLang(urlLang);
+      window.localStorage.setItem("dia_lang", urlLang);
+    } else {
+      const saved = window.localStorage.getItem("dia_lang");
+      if (saved === "ja" || saved === "en") {
+        setLang(saved);
+      }
+    }
+  }, [urlLang]);
+
+  useEffect(() => {
     if (prolificPid) setExternalId(prolificPid);
     else if (urlPid) setExternalId(urlPid);
   }, [prolificPid, urlPid]);
 
+  const handleLangChange = (nextLang: Lang) => {
+    setLang(nextLang);
+    window.localStorage.setItem("dia_lang", nextLang);
+  };
+
+  const t = TRANSLATIONS[lang];
+  const cur = EXPERIMENT_CONFIG.currencySymbol;
+
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!externalId.trim()) {
-      setErrorMsg("Please enter a Participant ID (or Student ID) to continue.");
+      setErrorMsg(t.welcome.errMissingId);
       return;
     }
     if (!consentChecked) {
-      setErrorMsg("Please confirm informed consent before proceeding.");
+      setErrorMsg(t.welcome.errMissingConsent);
       return;
     }
 
@@ -75,24 +98,27 @@ function ExperimentContent() {
         body: JSON.stringify({
           externalId: externalId.trim(),
           platform: detectedPlatform,
+          language: lang,
           studyId,
           sessionId,
           armOverride,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to start session");
+      if (!res.ok) throw new Error(data.error || t.welcome.errStartFallback);
 
       const allTrials: ClientTrial[] = data.trials;
       setParticipantId(data.participantId);
       setBeliefIncentiveArm(data.beliefIncentiveArm);
       setStorageMode(data.storageMode);
-      setPracticeTrials(allTrials.filter((t) => t.isPractice));
-      setMainTrials(allTrials.filter((t) => !t.isPractice));
+      setPracticeTrials(allTrials.filter((tr) => tr.isPractice));
+      setMainTrials(allTrials.filter((tr) => !tr.isPractice));
       setCurrentIdx(0);
       setPhase("instructions");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not start study.");
+      setErrorMsg(
+        err instanceof Error ? err.message : t.welcome.errStartFallback
+      );
     } finally {
       setStarting(false);
     }
@@ -145,16 +171,14 @@ function ExperimentContent() {
     }
   };
 
-  const cur = EXPERIMENT_CONFIG.currencySymbol;
-
   return (
     <main className="min-h-screen py-8 px-4">
-      <div className="mx-auto max-w-4xl mb-4 flex items-center justify-between text-xs text-slate-500">
-        <span>{EXPERIMENT_CONFIG.studyTitle}</span>
+      <div className="mx-auto max-w-4xl mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <span className="font-medium text-slate-600">{t.studyTitle}</span>
         <div className="flex items-center gap-3">
           {storageMode === "local_preview" && (
             <span className="rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
-              Local Preview Storage
+              {t.localPreviewBadge}
             </span>
           )}
           {detectedPlatform !== "prolific" && (
@@ -162,9 +186,38 @@ function ExperimentContent() {
               href="/admin"
               className="font-semibold text-slate-600 underline hover:text-slate-900"
             >
-              Data Inspector (/admin)
+              {t.dataInspectorLink}
             </Link>
           )}
+          {/* Top-right Language Switcher */}
+          <div
+            role="group"
+            aria-label="Language switcher"
+            className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs"
+          >
+            <button
+              type="button"
+              onClick={() => handleLangChange("en")}
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                lang === "en"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLangChange("ja")}
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                lang === "ja"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              日本語
+            </button>
+          </div>
         </div>
       </div>
 
@@ -172,50 +225,43 @@ function ExperimentContent() {
         <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm space-y-6">
           <div className="space-y-2 border-b border-slate-100 pb-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Decision-Making Research Study
+              {t.welcome.eyebrow}
             </p>
             <h1 className="text-2xl font-extrabold text-slate-900">
-              {EXPERIMENT_CONFIG.studyTitle}
+              {t.studyTitle}
             </h1>
             <p className="text-sm text-slate-600">
-              Estimated duration: <strong>12–15 minutes</strong> | Fixed base
-              pay:{" "}
+              {t.welcome.durationPrefix}{" "}
+              <strong>{t.welcome.durationVal}</strong> | {t.welcome.basePayLabel}{" "}
               <strong>
                 {cur}
                 {EXPERIMENT_CONFIG.basePay.toFixed(2)}
               </strong>{" "}
-              + performance bonuses.
+              {t.welcome.plusBonuses}
             </p>
           </div>
 
           <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700 border border-slate-200 space-y-2">
-            <h2 className="font-bold text-slate-900">Informed Consent</h2>
-            <p>
-              In this study, you will observe sequences of noisy signals about
-              two cards (Card A and Card B), report your probability judgments
-              using a mouse slider, and choose which card has the higher chance
-              of winning.
-            </p>
-            <p>
-              Participation is voluntary and anonymous. Please use a{" "}
-              <strong>desktop or laptop browser</strong> with a mouse or
-              trackpad. Do not refresh the browser tab once the study begins.
-            </p>
+            <h2 className="font-bold text-slate-900">
+              {t.welcome.consentTitle}
+            </h2>
+            <p>{t.welcome.consentP1}</p>
+            <p>{t.welcome.consentP2}</p>
           </div>
 
           <form onSubmit={handleStart} className="space-y-4">
             <div>
               <label className="block text-sm font-semibold text-slate-800 mb-1">
                 {prolificPid
-                  ? "Prolific Participant ID (Detected)"
-                  : "Participant / Student ID"}
+                  ? t.welcome.prolificIdLabel
+                  : t.welcome.participantIdLabel}
               </label>
               <input
                 type="text"
                 value={externalId}
                 readOnly={Boolean(prolificPid)}
                 onChange={(e) => setExternalId(e.target.value)}
-                placeholder="e.g., TEST_001 or your ID"
+                placeholder={t.welcome.participantIdPlaceholder}
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none read-only:bg-slate-100"
               />
             </div>
@@ -227,10 +273,7 @@ function ExperimentContent() {
                 onChange={(e) => setConsentChecked(e.target.checked)}
                 className="mt-1"
               />
-              <span>
-                I have read the study information above, am using a desktop or
-                laptop computer, and consent to participate.
-              </span>
+              <span>{t.welcome.consentCheck}</span>
             </label>
 
             {errorMsg && (
@@ -244,7 +287,7 @@ function ExperimentContent() {
               disabled={starting}
               className="w-full rounded-xl bg-slate-900 px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              {starting ? "Preparing Study..." : "Continue to Instructions →"}
+              {starting ? t.welcome.preparingBtn : t.welcome.startBtn}
             </button>
           </form>
         </div>
@@ -252,6 +295,7 @@ function ExperimentContent() {
 
       {phase === "instructions" && (
         <InstructionWalkthrough
+          lang={lang}
           beliefIncentiveArm={beliefIncentiveArm}
           onComplete={handleQuizComplete}
         />
@@ -259,6 +303,7 @@ function ExperimentContent() {
 
       {phase === "practice" && practiceTrials[currentIdx] && (
         <TrialRunner
+          lang={lang}
           participantId={participantId}
           beliefIncentiveArm={beliefIncentiveArm}
           trial={practiceTrials[currentIdx]}
@@ -269,6 +314,7 @@ function ExperimentContent() {
 
       {phase === "main" && mainTrials[currentIdx] && !completing && (
         <TrialRunner
+          lang={lang}
           participantId={participantId}
           beliefIncentiveArm={beliefIncentiveArm}
           trial={mainTrials[currentIdx]}
@@ -280,14 +326,17 @@ function ExperimentContent() {
       {completing && (
         <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <p className="text-base font-bold text-slate-900">
-            Calculating random bonus draws...
+            {t.completion.calculatingTitle}
           </p>
-          <p className="mt-1 text-sm text-slate-500">Please wait a moment.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            {t.completion.calculatingSub}
+          </p>
         </div>
       )}
 
       {phase === "complete" && payoutSummary && (
         <CompletionSummary
+          lang={lang}
           participantId={participantId}
           externalId={externalId}
           platform={detectedPlatform}
@@ -303,7 +352,7 @@ export default function HomePage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-          Loading study...
+          Loading...
         </div>
       }
     >

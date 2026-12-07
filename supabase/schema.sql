@@ -7,6 +7,7 @@ create table if not exists public.participants (
   id uuid primary key default gen_random_uuid(),
   external_id text not null,
   platform text not null default 'direct', -- 'prolific' | 'lab' | 'direct'
+  language text not null default 'en' check (language in ('en', 'ja')),
   study_id text,
   session_id text,
   belief_incentive_arm text not null check (belief_incentive_arm in ('incentivized', 'no_incentive')),
