@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { EXPERIMENT_CONFIG } from "@/config/experiment";
-import { Lang, TRANSLATIONS } from "@/lib/i18n";
+import { formatMoney, Lang, TRANSLATIONS } from "@/lib/i18n";
 import { BeliefIncentiveArm } from "@/types/experiment";
 
 interface InstructionWalkthroughProps {
@@ -24,7 +24,6 @@ export default function InstructionWalkthrough({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const cur = EXPERIMENT_CONFIG.currencySymbol;
   const activeQuestions = [
     { id: "q1", q: t.questions.q1.q, opts: t.questions.q1.opts, correctIndex: 1 },
     { id: "q2", q: t.questions.q2.q, opts: t.questions.q2.opts, correctIndex: 2 },
@@ -70,8 +69,8 @@ export default function InstructionWalkthrough({
     }
   };
 
-  const lowEx = t.step3LowExample(cur);
-  const highEx = t.step3HighExample(cur);
+  const lowEx = t.step3LowExample();
+  const highEx = t.step3HighExample();
 
   return (
     <div className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
@@ -218,7 +217,7 @@ export default function InstructionWalkthrough({
           <div className="rounded-xl bg-slate-50 p-4 border border-slate-200 space-y-2">
             <h3 className="font-semibold text-slate-900">{t.step3Pay1Title}</h3>
             <p className="text-xs leading-relaxed">
-              {t.step3Pay1Body(cur, EXPERIMENT_CONFIG.basePay.toFixed(2))}
+              {t.step3Pay1Body(formatMoney(EXPERIMENT_CONFIG.basePay, lang))}
             </p>
           </div>
 
@@ -226,17 +225,15 @@ export default function InstructionWalkthrough({
             <h3 className="font-semibold text-slate-900">{t.step3Pay2Title}</h3>
             <p className="text-xs leading-relaxed">
               {t.step3Pay2Intro(
-                cur,
-                EXPERIMENT_CONFIG.choiceTrialBudget.toFixed(2)
+                formatMoney(EXPERIMENT_CONFIG.choiceTrialBudget, lang)
               )}
             </p>
             <div className="grid gap-3 md:grid-cols-2 text-xs">
               <div className="rounded-lg bg-white p-3 border border-slate-200">
                 <p className="font-bold text-sky-900">
                   {t.step3LowTitle(
-                    cur,
-                    EXPERIMENT_CONFIG.stakes.low.amount.toFixed(2),
-                    EXPERIMENT_CONFIG.stakes.low.costPerSignal.toFixed(2)
+                    formatMoney(EXPERIMENT_CONFIG.stakes.low.amount, lang),
+                    formatMoney(EXPERIMENT_CONFIG.stakes.low.costPerSignal, lang)
                   )}
                 </p>
                 <p className="mt-1 text-slate-600">
@@ -248,9 +245,11 @@ export default function InstructionWalkthrough({
               <div className="rounded-lg bg-white p-3 border border-slate-200">
                 <p className="font-bold text-purple-900">
                   {t.step3HighTitle(
-                    cur,
-                    EXPERIMENT_CONFIG.stakes.high.amount.toFixed(2),
-                    EXPERIMENT_CONFIG.stakes.high.costPerSignal.toFixed(2)
+                    formatMoney(EXPERIMENT_CONFIG.stakes.high.amount, lang),
+                    formatMoney(
+                      EXPERIMENT_CONFIG.stakes.high.costPerSignal,
+                      lang
+                    )
                   )}
                 </p>
                 <p className="mt-1 text-slate-600">
@@ -268,8 +267,7 @@ export default function InstructionWalkthrough({
               <>
                 <p className="text-xs leading-relaxed">
                   {t.step3BeliefIncBody(
-                    cur,
-                    EXPERIMENT_CONFIG.beliefBonusAmount.toFixed(2)
+                    formatMoney(EXPERIMENT_CONFIG.beliefBonusAmount, lang)
                   )}
                 </p>
                 <button
@@ -288,8 +286,7 @@ export default function InstructionWalkthrough({
             ) : (
               <p className="text-xs leading-relaxed">
                 {t.step3BeliefNoIncBody(
-                  cur,
-                  EXPERIMENT_CONFIG.noIncentiveFlatBonus.toFixed(2)
+                  formatMoney(EXPERIMENT_CONFIG.noIncentiveFlatBonus, lang)
                 )}
               </p>
             )}

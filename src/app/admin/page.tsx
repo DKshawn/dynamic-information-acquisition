@@ -156,7 +156,11 @@ export default function AdminPage() {
                       </td>
                       <td className="py-2 pr-3 font-semibold">
                         {p.payoutSummary
-                          ? `£${p.payoutSummary.totalPay.toFixed(2)}`
+                          ? p.language === "ja"
+                            ? `$${p.payoutSummary.totalPay.toFixed(2)} (¥${Math.round(
+                                p.payoutSummary.totalPay * 150
+                              ).toLocaleString("en-US")})`
+                            : `$${p.payoutSummary.totalPay.toFixed(2)}`
                           : "—"}
                       </td>
                     </tr>
@@ -207,7 +211,7 @@ export default function AdminPage() {
                         </td>
                         <td className="py-2 pr-3">{t.supplyMode}</td>
                         <td className="py-2 pr-3">{t.priorB.toFixed(2)}</td>
-                        <td className="py-2 pr-3">£{t.stakeAmount.toFixed(2)}</td>
+                        <td className="py-2 pr-3">${t.stakeAmount.toFixed(2)}</td>
                         <td className="py-2 pr-3">{t.signalsObservedCount}</td>
                         <td className="py-2 pr-3">{t.committedRevisions.length}</td>
                         <td className="py-2 pr-3">

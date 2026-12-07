@@ -4,11 +4,11 @@ Next.js (TypeScript) + Supabase web implementation of the simplified two-state, 
 
 ## Design Highlights
 - **Two-state, two-action environment**: Hidden winning card $\omega \in \{A, B\}$, prior $\pi_0 \in \{0.50, 0.80\}$ (favored card randomized), binary signal accuracy $q = 0.70$, max 20 signals per trial.
-- **High Value of Information (VOI)**: Linear signal fee of 2.0% of stake per signal (`£0.04` at Low Stake `£2.00`; `£0.12` at High Stake `£6.00`) paired with a `£2.40` trial budget so optimal Bayesian stopping gathers ~6.31 signals at `0.50` prior (VOI `+29.7%`) and ~3.04 signals at `0.80` prior (VOI `+4.5%`).
+- **High Value of Information (VOI)**: Linear signal fee of 2.0% of stake per signal (`$0.04` / `¥6` at Low Stake `$2.00` / `¥300`; `$0.12` / `¥18` at High Stake `$6.00` / `¥900`) paired with a `$2.40` / `¥360` trial budget so optimal Bayesian stopping gathers ~6.31 signals at `0.50` prior (VOI `+29.7%`) and ~3.04 signals at `0.80` prior (VOI `+4.5%`).
 - **Within-subject factorial design (24 main trials + 3 practice)**:
   - Prior strength: `0.50`, `0.80`
   - Supply mode: `fast` (`1.0s`), `slow` (`4.0s`), `self_paced`
-  - Stake level: `low` (`£2.00`), `high` (`£6.00`)
+  - Stake level: `low` (`$2.00` / `¥300`), `high` (`$6.00` / `¥900`)
   - 2 condition-matched repetitions (`rep_set` 1 & 2), fully randomized order per participant.
 - **Between-subject cross-randomization**: `incentivized` (decoupled BSR belief bonus on a separate random trial & random instant $t^*$) vs `no_incentive` (flat completion bonus).
 - **UI & Logging**: Permanent prior & diagnosticity bar, mouse-only probability slider initialized at the trial's prior (no 0/100 auto-submit), independent `Stop & Choose Card A / B` buttons, millisecond `performance.now()` timestamps.

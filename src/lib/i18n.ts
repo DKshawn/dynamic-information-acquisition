@@ -2,6 +2,18 @@ import { EXPERIMENT_CONFIG } from "@/config/experiment";
 
 export type Lang = "en" | "ja";
 
+/**
+ * Format a canonical USD amount into USD ($) for English or JPY (¥) for Japanese
+ * using EXPERIMENT_CONFIG.jpyPerUsd (default 150 JPY/USD).
+ */
+export function formatMoney(amountUsd: number, lang: Lang): string {
+  if (lang === "ja") {
+    const yen = Math.round(amountUsd * EXPERIMENT_CONFIG.jpyPerUsd);
+    return `¥${yen.toLocaleString("en-US")}`;
+  }
+  return `$${amountUsd.toFixed(2)}`;
+}
+
 export interface TranslationBundle {
   studyTitle: string;
   localPreviewBadge: string;
@@ -48,19 +60,19 @@ export interface TranslationBundle {
     backBtn: string;
     nextToStep3: string;
     step3Pay1Title: string;
-    step3Pay1Body: (cur: string, basePay: string) => string;
+    step3Pay1Body: (basePayStr: string) => string;
     step3Pay2Title: string;
-    step3Pay2Intro: (cur: string, budget: string) => string;
-    step3LowTitle: (cur: string, amt: string, fee: string) => string;
-    step3LowExample: (cur: string) => {
+    step3Pay2Intro: (budgetStr: string) => string;
+    step3LowTitle: (amtStr: string, feeStr: string) => string;
+    step3LowExample: () => {
       header: string;
       rightLabel: string;
       rightEq: string;
       wrongLabel: string;
       wrongEq: string;
     };
-    step3HighTitle: (cur: string, amt: string, fee: string) => string;
-    step3HighExample: (cur: string) => {
+    step3HighTitle: (amtStr: string, feeStr: string) => string;
+    step3HighExample: () => {
       header: string;
       rightLabel: string;
       rightEq: string;
@@ -68,8 +80,8 @@ export interface TranslationBundle {
       wrongEq: string;
     };
     step3BeliefTitle: string;
-    step3BeliefIncBody: (cur: string, bonus: string) => string;
-    step3BeliefNoIncBody: (cur: string, bonus: string) => string;
+    step3BeliefIncBody: (bonusStr: string) => string;
+    step3BeliefNoIncBody: (bonusStr: string) => string;
     showFormula: string;
     hideFormula: string;
     formulaText: string;
@@ -104,7 +116,7 @@ export interface TranslationBundle {
     stakeHigh: string;
     stakeLow: string;
     beliefBonusInc: string;
-    beliefBonusFlat: (cur: string, amt: string) => string;
+    beliefBonusFlat: (amtStr: string) => string;
     priorTitle: string;
     cardA: string;
     cardB: string;
@@ -112,13 +124,13 @@ export interface TranslationBundle {
     accuracyValue: (pct: number) => string;
     accuracySub: string;
     payoffTitle: string;
-    feePerSignal: (cur: string, fee: string, seen: number, max: number) => string;
+    feePerSignal: (feeStr: string, seen: number, max: number) => string;
     ifRight: string;
     ifWrong: string;
     signalsForA: string;
     signalsForB: string;
     maxSignalsReached: string;
-    drawNextSignal: (cur: string, fee: string) => string;
+    drawNextSignal: (feeStr: string) => string;
     emptySelfPaced: string;
     emptyAuto: string;
     reportTitle: string;
@@ -166,8 +178,7 @@ export interface TranslationBundle {
       chosen: "A" | "B",
       trueCard: "A" | "B",
       signals: number,
-      cur: string,
-      fee: string
+      feeStr: string
     ) => string;
     beliefBonusIncTitle: (roundIdx: number) => string;
     beliefBonusFlatTitle: string;
@@ -245,34 +256,34 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       backBtn: "← Back",
       nextToStep3: "Next: Payoffs & Examples →",
       step3Pay1Title: "1. Fixed Base Pay + Two Separate Random Bonuses",
-      step3Pay1Body: (cur, basePay) =>
-        `Completing the study earns ${cur}${basePay} base pay. At the end, the computer randomly selects one main round for your Card Choice Bonus, and determines your Belief Bonus separately so the two cannot interfere.`,
+      step3Pay1Body: (basePayStr) =>
+        `Completing the study earns ${basePayStr} base pay. At the end, the computer randomly selects one main round for your Card Choice Bonus, and determines your Forecast Bonus separately so the two cannot interfere.`,
       step3Pay2Title: "2. Card Choice Bonus (Stakes & Signal Fees)",
-      step3Pay2Intro: (cur, budget) =>
-        `Every round starts with a ${cur}${budget} round budget and has either:`,
-      step3LowTitle: (cur, amt, fee) =>
-        `Low Stake: ${cur}${amt} Prize (${cur}${fee}/signal)`,
-      step3LowExample: (cur) => ({
-        header: `Example (5 signals seen, total fee ${cur}0.20):`,
+      step3Pay2Intro: (budgetStr) =>
+        `Every round starts with a ${budgetStr} round budget and has either:`,
+      step3LowTitle: (amtStr, feeStr) =>
+        `Low Stake: ${amtStr} Prize (${feeStr}/signal)`,
+      step3LowExample: () => ({
+        header: "Example (5 signals seen, total fee $0.20):",
         rightLabel: "If right:",
-        rightEq: `${cur}2.40 + ${cur}2.00 − ${cur}0.20 = ${cur}4.20`,
+        rightEq: "$2.40 + $2.00 − $0.20 = $4.20",
         wrongLabel: "If wrong:",
-        wrongEq: `${cur}2.40 + ${cur}0.00 − ${cur}0.20 = ${cur}2.20`,
+        wrongEq: "$2.40 + $0.00 − $0.20 = $2.20",
       }),
-      step3HighTitle: (cur, amt, fee) =>
-        `High Stake: ${cur}${amt} Prize (${cur}${fee}/signal)`,
-      step3HighExample: (cur) => ({
-        header: `Example (4 signals seen, total fee ${cur}0.48):`,
+      step3HighTitle: (amtStr, feeStr) =>
+        `High Stake: ${amtStr} Prize (${feeStr}/signal)`,
+      step3HighExample: () => ({
+        header: "Example (4 signals seen, total fee $0.48):",
         rightLabel: "If right:",
-        rightEq: `${cur}2.40 + ${cur}6.00 − ${cur}0.48 = ${cur}7.92`,
+        rightEq: "$2.40 + $6.00 − $0.48 = $7.92",
         wrongLabel: "If wrong:",
-        wrongEq: `${cur}2.40 + ${cur}0.00 − ${cur}0.48 = ${cur}1.92`,
+        wrongEq: "$2.40 + $0.00 − $0.48 = $1.92",
       }),
-      step3BeliefTitle: "3. Your Belief Bonus Condition",
-      step3BeliefIncBody: (cur, bonus) =>
-        `For your Belief Bonus, the computer selects a different random main round and a random moment during that round, and compares your slider report at that moment to the true winning card (independent of which card button you clicked). Your chance of winning an extra ${cur}${bonus} is strictly highest when your slider reports your true best estimate of the probabilities.`,
-      step3BeliefNoIncBody: (cur, bonus) =>
-        `Regardless of your slider positions, you will receive a flat ${cur}${bonus} Belief Completion Bonus upon finishing the study. Please still use the slider to record your current probability judgment during each round before choosing a card.`,
+      step3BeliefTitle: "3. Your Forecast Bonus Condition",
+      step3BeliefIncBody: (bonusStr) =>
+        `For your Forecast Bonus, the computer selects a different random main round and a random moment during that round, and compares your slider report at that moment to the true winning card (independent of which card button you clicked). Your chance of winning an extra ${bonusStr} is strictly highest when your slider reports your true best estimate of the probabilities.`,
+      step3BeliefNoIncBody: (bonusStr) =>
+        `Regardless of your slider positions, you will receive a flat ${bonusStr} Forecast Completion Bonus upon finishing the study. Please still use the slider to record your current probability judgment during each round before choosing a card.`,
       showFormula: "Show exact formula details",
       hideFormula: "Hide formula details",
       formulaText:
@@ -304,7 +315,7 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         q3: {
           q: "3. How does observing each additional signal affect your Card Choice payoff if that round is selected?",
           opts: [
-            "Each signal observed deducts a fixed small fee (£0.04 in Low Stake, £0.12 in High Stake) from the round's £2.40 budget, whether your final card choice is right or wrong.",
+            "Each signal observed deducts a fixed small fee ($0.04 in Low Stake, $0.12 in High Stake) from the round's $2.40 budget, whether your final card choice is right or wrong.",
             "Signals are completely free as long as you answer within 30 seconds.",
             "Each signal increases the stake size.",
           ],
@@ -318,7 +329,7 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
           ],
         },
         q5_inc: {
-          q: "5. For your belief-slider reports, which strategy gives you the highest chance of winning the Belief Bonus?",
+          q: "5. For your probability-slider reports, which strategy gives you the highest chance of winning the Forecast Bonus?",
           opts: [
             "Always leave the slider at 50% regardless of the signals.",
             "Always push the slider to 100% Card A or 100% Card B immediately.",
@@ -326,7 +337,7 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
           ],
         },
         q5_noinc: {
-          q: "5. In your assigned condition, how is your Belief Completion Bonus determined?",
+          q: "5. In your assigned condition, how is your Forecast Completion Bonus determined?",
           opts: [
             "It is a flat completion bonus regardless of your slider positions, while we ask you to keep the slider updated with your current probability judgment.",
             "It depends on ranking above 50% of other participants.",
@@ -350,8 +361,8 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       prizeLabel: "Prize:",
       stakeHigh: "High",
       stakeLow: "Low",
-      beliefBonusInc: "Belief Bonus: Accuracy-Based",
-      beliefBonusFlat: (cur, amt) => `Belief Bonus: Flat (${cur}${amt})`,
+      beliefBonusInc: "Forecast Bonus: Accuracy-Based",
+      beliefBonusFlat: (amtStr) => `Forecast Bonus: Flat (${amtStr})`,
       priorTitle: "Prior Probability",
       cardA: "Card A",
       cardB: "Card B",
@@ -359,14 +370,14 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       accuracyValue: (pct) => `${pct}% Match`,
       accuracySub: "Each signal matches the winning card 70% of the time.",
       payoffTitle: "Round Payoff & Signal Fee",
-      feePerSignal: (cur, fee, seen, max) =>
-        `Fee: ${cur}${fee}/signal (${seen}/${max} seen)`,
+      feePerSignal: (feeStr, seen, max) =>
+        `Fee: ${feeStr}/signal (${seen}/${max} seen)`,
       ifRight: "If right:",
       ifWrong: "If wrong:",
       signalsForA: "Signals for Card A",
       signalsForB: "Signals for Card B",
       maxSignalsReached: "Max 20 Signals Reached",
-      drawNextSignal: (cur, fee) => `Draw Next Signal (-${cur}${fee})`,
+      drawNextSignal: (feeStr) => `Draw Next Signal (-${feeStr})`,
       emptySelfPaced:
         "No signals drawn yet. Click 'Draw Next Signal' or choose a card now.",
       emptyAuto: "Waiting for first signal arrival...",
@@ -410,10 +421,10 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       sessionRef: "Session Ref:",
       basePay: "Fixed Base Pay",
       choiceBonusTitle: (r) => `Card Choice Bonus (Drawn: Main Round #${r})`,
-      choiceBonusSub: (chosen, trueCard, signals, cur, fee) =>
-        `Chose Card ${chosen} (True winning card: ${trueCard}) | Signals seen: ${signals} (Fee ${cur}${fee})`,
-      beliefBonusIncTitle: (r) => `Belief Bonus (Drawn: Main Round #${r})`,
-      beliefBonusFlatTitle: "Belief Completion Bonus (Flat Rate)",
+      choiceBonusSub: (chosen, trueCard, signals, feeStr) =>
+        `Chose Card ${chosen} (True winning card: ${trueCard}) | Signals seen: ${signals} (Fee ${feeStr})`,
+      beliefBonusIncTitle: (r) => `Forecast Bonus (Drawn: Main Round #${r})`,
+      beliefBonusFlatTitle: "Forecast Completion Bonus (Flat Rate)",
       beliefBonusSub: (tSec, pct, score, draw) =>
         `Random instant t* = ${tSec}s | Report = ${pct}% Card B | BSR score = ${score} vs random draw = ${draw}`,
       totalEarnings: "Total Earnings",
@@ -426,7 +437,7 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
   },
 
   ja: {
-    studyTitle: "逐次学習と信念改訂に関する実験",
+    studyTitle: "カード選択に関する意思決定実験",
     localPreviewBadge: "ローカル保存モード",
     dataInspectorLink: "データ管理 (/admin)",
     loadingStudy: "読み込み中...",
@@ -438,7 +449,7 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       plusBonuses: "＋ 成果に応じた追加報酬",
       consentTitle: "実験参加への同意（インフォームド・コンセント）",
       consentP1:
-        "本実験では、2枚のカード（カードA・カードB）に関するノイズを含むシグナルを順次に観察しながら、マウスで操作するスライダーで現在の確率予測を報告し、最終的にどちらのカードが当たりかを回答していただきます。",
+        "本実験では、2枚のカード（カードA・カードB）に関するノイズを含むシグナルを順次に観察しながら、マウスで操作するスライダーで現在の勝率予想を報告し、最終的にどちらのカードが当たりかを回答していただきます。",
       consentP2:
         "参加は任意であり、データは匿名で処理されます。マウスまたはトラックパッドを備えたパソコン（デスクトップ・ノートPC）のブラウザからご参加ください。実験開始後はページを再読み込みしないでください。",
       prolificIdLabel: "Prolific 参加者ID（自動検出）",
@@ -484,34 +495,34 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       backBtn: "← 戻る",
       nextToStep3: "次へ：報酬の計算方法と例 →",
       step3Pay1Title: "1. 固定参加報酬 ＋ 2つの独立した抽選ボーナス",
-      step3Pay1Body: (cur, basePay) =>
-        `実験を最後まで完了すると、固定参加報酬 ${cur}${basePay} が支払われます。終了時にコンピュータが本番ラウンドの中から「カード選択ボーナス」用の1ラウンドを無作為に選び、それとは別に「信念報告ボーナス」を決定するため、2つの報酬が互いに干渉することはありません。`,
+      step3Pay1Body: (basePayStr) =>
+        `実験を最後まで完了すると、固定参加報酬 ${basePayStr} が支払われます。終了時にコンピュータが本番ラウンドの中から「カード選択ボーナス」用の1ラウンドを無作為に選び、それとは別に「確率予想ボーナス」を決定するため、2つの報酬が互いに干渉することはありません。`,
       step3Pay2Title: "2. カード選択ボーナス（賞金額とシグナル観察費用）",
-      step3Pay2Intro: (cur, budget) =>
-        `各ラウンドには ${cur}${budget} のラウンド初期予算が与えられ、賞金は以下の2パターンのどちらかになります：`,
-      step3LowTitle: (cur, amt, fee) =>
-        `低賞金：正解賞金 ${cur}${amt}（シグナル1回につき ${cur}${fee}）`,
-      step3LowExample: (cur) => ({
-        header: `計算例（シグナルを5回観察した場合、合計費用 ${cur}0.20）：`,
+      step3Pay2Intro: (budgetStr) =>
+        `各ラウンドには ${budgetStr} のラウンド初期予算が与えられ、賞金は以下の2パターンのどちらかになります：`,
+      step3LowTitle: (amtStr, feeStr) =>
+        `低賞金：正解賞金 ${amtStr}（シグナル1回につき ${feeStr}）`,
+      step3LowExample: () => ({
+        header: "計算例（シグナルを5回観察した場合、合計費用 ¥30）：",
         rightLabel: "正解の場合：",
-        rightEq: `${cur}2.40 + ${cur}2.00 − ${cur}0.20 = ${cur}4.20`,
+        rightEq: "¥360 + ¥300 − ¥30 = ¥630",
         wrongLabel: "不正解の場合：",
-        wrongEq: `${cur}2.40 + ${cur}0.00 − ${cur}0.20 = ${cur}2.20`,
+        wrongEq: "¥360 + ¥0 − ¥30 = ¥330",
       }),
-      step3HighTitle: (cur, amt, fee) =>
-        `高賞金：正解賞金 ${cur}${amt}（シグナル1回につき ${cur}${fee}）`,
-      step3HighExample: (cur) => ({
-        header: `計算例（シグナルを4回観察した場合、合計費用 ${cur}0.48）：`,
+      step3HighTitle: (amtStr, feeStr) =>
+        `高賞金：正解賞金 ${amtStr}（シグナル1回につき ${feeStr}）`,
+      step3HighExample: () => ({
+        header: "計算例（シグナルを4回観察した場合、合計費用 ¥72）：",
         rightLabel: "正解の場合：",
-        rightEq: `${cur}2.40 + ${cur}6.00 − ${cur}0.48 = ${cur}7.92`,
+        rightEq: "¥360 + ¥900 − ¥72 = ¥1,188",
         wrongLabel: "不正解の場合：",
-        wrongEq: `${cur}2.40 + ${cur}0.00 − ${cur}0.48 = ${cur}1.92`,
+        wrongEq: "¥360 + ¥0 − ¥72 = ¥288",
       }),
-      step3BeliefTitle: "3. あなたの信念報告ボーナスの条件",
-      step3BeliefIncBody: (cur, bonus) =>
-        `信念報告ボーナスでは、カード選択ボーナスとは別の本番ラウンドと、そのラウンド中のランダムな1時点が抽選され、その時点のスライダー報告値と「実際の当たりカード」（あなたが選んだボタンではなく真の正解）を比較します。追加ボーナス ${cur}${bonus} を獲得する確率は、各時点であなたが本当だと思う確率をそのまま報告したときに最も高くなります。`,
-      step3BeliefNoIncBody: (cur, bonus) =>
-        `あなたのグループでは、スライダーの位置にかかわらず、実験完了時に一律 ${cur}${bonus} の完了ボーナスが支払われます。各ラウンドでは、カードを選ぶ前に現在の確率判断をスライダーで記録してください。`,
+      step3BeliefTitle: "3. あなたの確率予想ボーナスの条件",
+      step3BeliefIncBody: (bonusStr) =>
+        `確率予想ボーナスでは、カード選択ボーナスとは別の本番ラウンドと、そのラウンド中のランダムな1時点が抽選され、その時点のスライダー報告値と「実際の当たりカード」（あなたが選んだボタンではなく真の正解）を比較します。追加ボーナス ${bonusStr} を獲得する確率は、各時点であなたが本当だと思う確率をそのまま報告したときに最も高くなります。`,
+      step3BeliefNoIncBody: (bonusStr) =>
+        `あなたのグループでは、スライダーの位置にかかわらず、実験完了時に一律 ${bonusStr} の完了ボーナスが支払われます。各ラウンドでは、カードを選ぶ前に現在の勝率予想をスライダーで記録してください。`,
       showFormula: "正確な計算式を表示",
       hideFormula: "計算式を隠す",
       formulaText:
@@ -543,7 +554,7 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         q3: {
           q: "3. そのラウンドがカード選択ボーナスに選ばれた場合、シグナルを追加で1回観察すると報酬はどうなりますか？",
           opts: [
-            "最終選択が正解か不正解かにかかわらず、ラウンド予算（£2.40）から1回あたり一定の手数料（低賞金 £0.04、高賞金 £0.12）が差し引かれる。",
+            "最終選択が正解か不正解かにかかわらず、ラウンド予算（¥360）から1回あたり一定の手数料（低賞金 ¥6、高賞金 ¥18）が差し引かれる。",
             "30秒以内に回答すればシグナル費用は無料になる。",
             "シグナルを見るたびに賞金額が増える。",
           ],
@@ -557,7 +568,7 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
           ],
         },
         q5_inc: {
-          q: "5. スライダーによる確率報告で、信念報告ボーナスを獲得する可能性を最も高くする方法はどれですか？",
+          q: "5. スライダーによる確率報告で、確率予想ボーナスを獲得する可能性を最も高くする方法はどれですか？",
           opts: [
             "シグナルに関係なく常に50%のままにしておく。",
             "最初からすぐに100%カードAまたは100%カードBに振り切る。",
@@ -565,9 +576,9 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
           ],
         },
         q5_noinc: {
-          q: "5. あなたの条件では、信念報告に関する完了ボーナスはどのように決まりますか？",
+          q: "5. あなたの条件では、確率予想に関する完了ボーナスはどのように決まりますか？",
           opts: [
-            "スライダーの位置にかかわらず一律の完了ボーナスが支払われるが、各ラウンドで現在の確率判断をスライダーで記録する。",
+            "スライダーの位置にかかわらず一律の完了ボーナスが支払われるが、各ラウンドで現在の勝率予想をスライダーで記録する。",
             "他の参加者より上位50%に入ると支払われる。",
             "スライダーを2回以上動かすと減額される。",
           ],
@@ -589,8 +600,8 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       prizeLabel: "賞金：",
       stakeHigh: "高賞金",
       stakeLow: "低賞金",
-      beliefBonusInc: "信念ボーナス：正確さ連動",
-      beliefBonusFlat: (cur, amt) => `信念ボーナス：一律 (${cur}${amt})`,
+      beliefBonusInc: "予想ボーナス：正確さ連動",
+      beliefBonusFlat: (amtStr) => `予想ボーナス：一律 (${amtStr})`,
       priorTitle: "事前確率",
       cardA: "カードA",
       cardB: "カードB",
@@ -598,14 +609,14 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       accuracyValue: (pct) => `一致率 ${pct}%`,
       accuracySub: "各シグナルは70%の確率で当たりカードと一致します。",
       payoffTitle: "ラウンド報酬とシグナル費用",
-      feePerSignal: (cur, fee, seen, max) =>
-        `費用：${cur}${fee}/回（${seen}/${max} 回観察）`,
+      feePerSignal: (feeStr, seen, max) =>
+        `費用：${feeStr}/回（${seen}/${max} 回観察）`,
       ifRight: "正解時：",
       ifWrong: "不正解時：",
       signalsForA: "カードAのシグナル数",
       signalsForB: "カードBのシグナル数",
       maxSignalsReached: "上限20回に到達",
-      drawNextSignal: (cur, fee) => `次のシグナルを引く (-${cur}${fee})`,
+      drawNextSignal: (feeStr) => `次のシグナルを引く (-${feeStr})`,
       emptySelfPaced:
         "まだシグナルはありません。「次のシグナルを引く」を押すか、このままカードを選んでください。",
       emptyAuto: "最初のシグナルを待っています...",
@@ -649,10 +660,10 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       sessionRef: "セッション番号：",
       basePay: "固定参加報酬",
       choiceBonusTitle: (r) => `カード選択ボーナス（抽選：本番第 ${r} ラウンド）`,
-      choiceBonusSub: (chosen, trueCard, signals, cur, fee) =>
-        `選択：カード${chosen}（当たり：カード${trueCard}）｜ 観察シグナル数：${signals}回（手数料 ${cur}${fee}）`,
-      beliefBonusIncTitle: (r) => `信念報告ボーナス（抽選：本番第 ${r} ラウンド）`,
-      beliefBonusFlatTitle: "信念報告完了ボーナス（一律報酬）",
+      choiceBonusSub: (chosen, trueCard, signals, feeStr) =>
+        `選択：カード${chosen}（当たり：カード${trueCard}）｜ 観察シグナル数：${signals}回（手数料 ${feeStr}）`,
+      beliefBonusIncTitle: (r) => `確率予想ボーナス（抽選：本番第 ${r} ラウンド）`,
+      beliefBonusFlatTitle: "確率予想完了ボーナス（一律報酬）",
       beliefBonusSub: (tSec, pct, score, draw) =>
         `抽選時点 t* = ${tSec}秒 ｜ 報告値 = カードB ${pct}% ｜ BSRスコア = ${score} vs 乱数 = ${draw}`,
       totalEarnings: "合計獲得報酬",

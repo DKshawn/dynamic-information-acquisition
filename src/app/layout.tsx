@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sequential Learning & Belief Revision Study",
-  description: "Experimental decision-making study on dynamic belief revision.",
+  title: "Card Choice Study",
+  description: "Online card choice decision-making study.",
 };
 
 export default function RootLayout({

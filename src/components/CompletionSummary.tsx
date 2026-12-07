@@ -2,7 +2,7 @@
 
 import React from "react";
 import { EXPERIMENT_CONFIG } from "@/config/experiment";
-import { Lang, TRANSLATIONS } from "@/lib/i18n";
+import { formatMoney, Lang, TRANSLATIONS } from "@/lib/i18n";
 import { PayoutSummary, PlatformSource } from "@/types/experiment";
 
 interface CompletionSummaryProps {
@@ -21,7 +21,6 @@ export default function CompletionSummary({
   payout,
 }: CompletionSummaryProps) {
   const t = TRANSLATIONS[lang].completion;
-  const cur = EXPERIMENT_CONFIG.currencySymbol;
   const completionUrl = EXPERIMENT_CONFIG.prolificCompletionUrl;
   const showProlificButton =
     Boolean(completionUrl) &&
@@ -44,8 +43,7 @@ export default function CompletionSummary({
         <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 border border-slate-200">
           <span className="font-medium text-slate-700">{t.basePay}</span>
           <span className="font-bold text-slate-900">
-            {cur}
-            {payout.basePay.toFixed(2)}
+            {formatMoney(payout.basePay, lang)}
           </span>
         </div>
 
@@ -55,8 +53,7 @@ export default function CompletionSummary({
               {t.choiceBonusTitle(payout.choiceTrialIndex)}
             </span>
             <span className="font-bold text-slate-900">
-              {cur}
-              {payout.choiceBonus.toFixed(2)}
+              {formatMoney(payout.choiceBonus, lang)}
             </span>
           </div>
           <p className="text-xs text-slate-500">
@@ -64,8 +61,7 @@ export default function CompletionSummary({
               payout.choiceTrialChosenCard,
               payout.choiceTrialTrueState,
               payout.choiceTrialSignalsCount,
-              cur,
-              payout.choiceTrialSignalCostTotal.toFixed(2)
+              formatMoney(payout.choiceTrialSignalCostTotal, lang)
             )}
           </p>
         </div>
@@ -78,8 +74,7 @@ export default function CompletionSummary({
                 : t.beliefBonusFlatTitle}
             </span>
             <span className="font-bold text-slate-900">
-              {cur}
-              {payout.beliefBonus.toFixed(2)}
+              {formatMoney(payout.beliefBonus, lang)}
             </span>
           </div>
           {payout.beliefIncentiveArm === "incentivized" &&
@@ -98,8 +93,7 @@ export default function CompletionSummary({
         <div className="flex items-center justify-between rounded-xl bg-slate-900 px-5 py-4 text-white">
           <span className="text-base font-bold">{t.totalEarnings}</span>
           <span className="text-2xl font-extrabold">
-            {cur}
-            {payout.totalPay.toFixed(2)}
+            {formatMoney(payout.totalPay, lang)}
           </span>
         </div>
       </div>

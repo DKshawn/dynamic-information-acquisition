@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { EXPERIMENT_CONFIG } from "@/config/experiment";
-import { Lang, TRANSLATIONS } from "@/lib/i18n";
+import { formatMoney, Lang, TRANSLATIONS } from "@/lib/i18n";
 import {
   BeliefIncentiveArm,
   ClientTrial,
@@ -76,7 +76,6 @@ function ExperimentContent() {
   };
 
   const t = TRANSLATIONS[lang];
-  const cur = EXPERIMENT_CONFIG.currencySymbol;
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,10 +232,7 @@ function ExperimentContent() {
             <p className="text-sm text-slate-600">
               {t.welcome.durationPrefix}{" "}
               <strong>{t.welcome.durationVal}</strong> | {t.welcome.basePayLabel}{" "}
-              <strong>
-                {cur}
-                {EXPERIMENT_CONFIG.basePay.toFixed(2)}
-              </strong>{" "}
+              <strong>{formatMoney(EXPERIMENT_CONFIG.basePay, lang)}</strong>{" "}
               {t.welcome.plusBonuses}
             </p>
           </div>

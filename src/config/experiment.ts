@@ -1,7 +1,8 @@
 export const EXPERIMENT_CONFIG = {
-  studyTitle: "Sequential Learning & Belief Revision Study",
-  currencySymbol: "£",
-  currencyCode: "GBP",
+  studyTitle: "Card Choice Study",
+  currencySymbol: "$",
+  currencyCode: "USD",
+  jpyPerUsd: 150,
 
   // Fixed participation fee
   basePay: 2.0,

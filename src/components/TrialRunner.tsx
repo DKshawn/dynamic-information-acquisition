@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { EXPERIMENT_CONFIG } from "@/config/experiment";
-import { Lang, TRANSLATIONS } from "@/lib/i18n";
+import { formatMoney, Lang, TRANSLATIONS } from "@/lib/i18n";
 import {
   BeliefIncentiveArm,
   CardOption,
@@ -79,8 +79,6 @@ export default function TrialRunner({
   const lastCommittedRef = useRef<number>(trial.priorB);
   const mismatchGuardCountRef = useRef<number>(0);
   const hasEndedRef = useRef<boolean>(false);
-
-  const cur = EXPERIMENT_CONFIG.currencySymbol;
 
   const getActiveElapsedMs = () => {
     const now =
@@ -379,8 +377,7 @@ export default function TrialRunner({
                 : "bg-sky-100 text-sky-900"
             }`}
           >
-            {t.prizeLabel} {cur}
-            {trial.stakeAmount.toFixed(2)} (
+            {t.prizeLabel} {formatMoney(trial.stakeAmount, lang)} (
             {trial.stakeLevel === "high" ? t.stakeHigh : t.stakeLow})
           </span>
         </div>
@@ -395,8 +392,7 @@ export default function TrialRunner({
           {beliefIncentiveArm === "incentivized"
             ? t.beliefBonusInc
             : t.beliefBonusFlat(
-                cur,
-                EXPERIMENT_CONFIG.noIncentiveFlatBonus.toFixed(2)
+                formatMoney(EXPERIMENT_CONFIG.noIncentiveFlatBonus, lang)
               )}
         </span>
       </div>
@@ -437,8 +433,7 @@ export default function TrialRunner({
           </p>
           <p className="mt-1.5 text-sm font-semibold text-slate-800">
             {t.feePerSignal(
-              cur,
-              trial.costPerSignal.toFixed(2),
+              formatMoney(trial.costPerSignal, lang),
               signalsObserved.length,
               trial.signals.length
             )}
@@ -446,14 +441,10 @@ export default function TrialRunner({
           <p className="text-xs text-slate-600">
             {t.ifRight}{" "}
             <strong className="text-emerald-700">
-              {cur}
-              {netWinPayoff.toFixed(2)}
+              {formatMoney(netWinPayoff, lang)}
             </strong>{" "}
             | {t.ifWrong}{" "}
-            <strong>
-              {cur}
-              {netLossPayoff.toFixed(2)}
-            </strong>
+            <strong>{formatMoney(netLossPayoff, lang)}</strong>
           </p>
         </div>
       </div>
@@ -493,7 +484,7 @@ export default function TrialRunner({
             >
               {signalsObserved.length >= trial.signals.length
                 ? t.maxSignalsReached
-                : t.drawNextSignal(cur, trial.costPerSignal.toFixed(2))}
+                : t.drawNextSignal(formatMoney(trial.costPerSignal, lang))}
             </button>
           )}
         </div>
@@ -661,8 +652,7 @@ export default function TrialRunner({
             {t.feedbackSignals} <strong>{feedback.signalsCount}</strong> |{" "}
             {t.feedbackNetPayoff}{" "}
             <strong className="text-slate-900">
-              {cur}
-              {feedback.choiceNetPayoff.toFixed(2)}
+              {formatMoney(feedback.choiceNetPayoff, lang)}
             </strong>
             {trial.isPractice && t.feedbackPracticeNote}
           </p>
